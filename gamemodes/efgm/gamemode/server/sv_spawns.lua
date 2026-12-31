@@ -121,16 +121,3 @@ function RandomDuelSpawns()
 	table.Shuffle(spawns)
 	return spawns
 end
-
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
-	function PrintSpawnStatuses()
-		local spawns = ents.FindByClass("efgm_raid_spawn")
-
-		for _, spawn in ipairs(spawns) do
-			print("[" .. string.upper(spawn.SpawnName) .. "]")
-			print("pending: " .. tostring(spawn.Pending))
-			print("type: " .. spawn.SpawnType)
-		end
-	end
-	concommand.Add("efgm_debug_printspawns", function(ply, cmd, args) PrintSpawnStatuses() end)
-end

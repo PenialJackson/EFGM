@@ -433,7 +433,7 @@ net.Receive("TaskRequestAll", function(len, ply)
 end)
 
 -- debugging
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
+if DEBUG:GetBool() then
 	hook.Add("OnNPCKilled", "TaskKill", function(victim, attacker, inflictor)
 		if victim:IsPlayer() then
 			TaskTempProgressWipeAll(victim)
@@ -445,10 +445,4 @@ if GetConVar("efgm_derivesbox"):GetInt() == 1 then
 		local objectivesToProgress = TaskGetAllUnfinishedKillObjectives(attacker, game.GetMap(), nil, nil, attacker:GetPos():Distance(victim:GetPos()), false)
 		TaskProgressObjectivesFromTable(attacker, objectivesToProgress, 1)
 	end)
-
-	function PrintTaskString(ply)
-		UpdateTaskString(ply)
-		print(ply.taskStr)
-	end
-	concommand.Add("efgm_debug_printtaskstring", function(ply, cmd, args) PrintEquippedString(ply) end)
 end

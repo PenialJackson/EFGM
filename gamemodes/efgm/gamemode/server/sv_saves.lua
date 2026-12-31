@@ -565,9 +565,3 @@ hook.Add("ShutDown", "ServerUninitializeStats", function()
 		SavePlayerData(ply)
 	end
 end)
-
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
-	concommand.Add("efgm_debug_forcesave", function(ply, cmd, args)
-		SavePlayerData(ply)
-	end)
-end

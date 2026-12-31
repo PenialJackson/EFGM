@@ -2,6 +2,9 @@ RAID = {}
 
 local plyMeta = FindMetaTable("Player")
 
+local raidMinPlayersCVar = GetConVar("sv_efgm_raid_players_min")
+local squadsMaxPlayersCVar = GetConVar("sv_efgm_squads_players_max")
+
 local function DecrementTimer()
 	SetGlobalInt("RaidTimeLeft", GetGlobalInt("RaidTimeLeft") - 1)
 
@@ -49,7 +52,7 @@ if SERVER then
 	function RAID:StartRaid(forced)
 		if GetGlobalInt("RaidStatus") != STATUS.RAID.PENDING then return end
 
-		if !forced and #player.GetAll() < EFGM.CONFIG.RAID.MINIMUMPLAYERS and GetConVar("efgm_derivesbox"):GetInt() == 0 and !game.SinglePlayer() then return end
+		if !forced and #player.GetAll() < raidMinPlayersCVar:GetInt() and !DEBUG:GetBool() and !game.SinglePlayer() then return end
 
 		local time = MAPS[game.GetMap()].time or 1800
 
@@ -120,7 +123,7 @@ if SERVER then
 
 		if GetGlobalInt("RaidStatus") != STATUS.RAID.ACTIVE then return end
 
-		if #plys > EFGM.CONFIG.SQUAD.MAXPLAYERS then print("too many fucking people in your team dumbass") return end
+		if !forced and #player.GetAll() < raidMinPlayersCVar:GetInt() and GetConVar("efgm_derivesbox"):GetInt() == 0 and !game.SinglePlayer() then return end
 
 		local masterSpawn = nil
 		local spawns = {}
@@ -490,7 +493,7 @@ if SERVER then
 			self:RemoveFlags(FL_FROZEN)
 
 			if fac == true then -- PMC
-				local mdls = PLAYERMODELS[self:GetInfoNum("efgm_faction_preference", 0) + 1]
+				local mdls = PLAYERMODELS[math.random(2, 3)]
 				self:SetModel(table.SeqRandom(mdls))
 				self:SetBodygroup(0, math.random(0, 4)) -- head
 				self:SetBodygroup(1, math.random(0, 18)) -- body
@@ -568,7 +571,7 @@ if SERVER then
 	hook.Add("CheckRaidAddPlayers", "MaybeAddPeople", function(ply)
 		local plySquad = ply:GetNW2String("PlayerInSquad", "nil")
 
-		if GetGlobalInt("RaidStatus") == STATUS.RAID.ACTIVE and ply:GetInfoNum("efgm_infil_nearend_block", 1) == 1 and ply:GetInfoNum("efgm_infil_nearend_limit", 60) >= GetGlobalInt("RaidTimeLeft") then
+		if GetGlobalInt("RaidStatus") == STATUS.RAID.ACTIVE and ply:GetInfoNum("efgm_infil_near_end_block", 1) == 1 and ply:GetInfoNum("efgm_infil_near_end_block_limit", 60) >= GetGlobalInt("RaidTimeLeft") then
 			net.Start("SendNotification", false)
 				net.WriteString("Can not enter a raid that is about to end, you can change this in your settings!")
 				net.WriteString("icons/time_icon.png")
@@ -758,19 +761,4 @@ end
 
 function plyMeta:IsScav()
 	return self:GetNWBool("PlayerIsPMC", true) == false
-end
-
--- i love debugging commands omg
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
-	function ForceSpawnPlayer(ply)
-		ply.raidReady = true
-		hook.Run("CheckRaidAddPlayers", ply)
-	end
-	concommand.Add("efgm_debug_spawn", function(ply, cmd, args) ForceSpawnPlayer(ply) end)
-
-	function ForceExtractPlayer(ply)
-		if !ply:IsInRaid() then return end
-		hook.Run("PlayerExtraction", ply, 67, true, "imgonnaendit")
-	end
-	concommand.Add("efgm_debug_extract", function(ply, cmd, args) ForceExtractPlayer(ply) end)
 end

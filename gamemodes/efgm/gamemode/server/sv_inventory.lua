@@ -429,6 +429,7 @@ end)
 
 function UnequipAllFirearms(ply)
 	if (ply:CompareFaction(false) and ply:IsInHideout()) then return end
+	if ply.weaponSlots == nil then return end
 
 	for i = 1, #table.GetKeys(WEAPONSLOTS) do
 		if i == WEAPONSLOTS.MELEE.ID then continue end
@@ -1095,106 +1096,3 @@ net.Receive("PlayerInventoryFixDesyncCL", function(len, ply)
 	SendChunkedNet(ply, ply.invStr, "PlayerNetworkInventory")
 	SendChunkedNet(ply, ply.equStr, "PlayerNetworkEquipped")
 end)
-
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
-	function GiveItem(ply, name, count)
-		local data = {}
-		local def = EFGM.ITEMS[name]
-		if def == nil then return end
-
-		if (def.consumableType == "heal" or def.consumableType == "key") and def.consumableValue then
-			data.durability = def.consumableValue
-		end
-
-		data.count = count or 1
-
-		FlowItemToInventory(ply, name, data)
-		ReloadInventory(ply)
-	end
-	concommand.Add("efgm_debug_giveitem", function(ply, cmd, args) GiveItem(ply, args[1], args[2]) end)
-
-	function WipeInventory(ply)
-		ply.inventory = {}
-		UpdateInventoryString(ply)
-
-		SendChunkedNet(ply, ply.invStr, "PlayerNetworkInventory")
-
-		CalculateInventoryWeight(ply)
-	end
-	concommand.Add("efgm_debug_wipeinventory", function(ply, cmd, args) WipeInventory(ply) end)
-
-	function WipeEquipped(ply)
-		ply.weaponSlots = {}
-		for k, v in pairs(WEAPONSLOTS) do
-			ply.weaponSlots[v.ID] = {}
-			for i = 1, v.COUNT, 1 do ply.weaponSlots[v.ID][i] = {} end
-		end
-		UpdateEquippedString(ply)
-
-		SendChunkedNet(ply, ply.equStr, "PlayerNetworkEquipped")
-
-		CalculateInventoryWeight(ply)
-	end
-	concommand.Add("efgm_debug_wipeequipped", function(ply, cmd, args) WipeEquipped(ply) end)
-
-	function PrintInventory(ply)
-		UpdateInventoryString(ply)
-		PrintTable(ply.inventory)
-	end
-	concommand.Add("efgm_debug_printinventory", function(ply, cmd, args) PrintInventory(ply) end)
-
-	function PrintInventoryString(ply)
-		UpdateInventoryString(ply)
-		print(ply.invStr)
-	end
-	concommand.Add("efgm_debug_printinventorystring", function(ply, cmd, args) PrintInventoryString(ply) end)
-
-	function PrintEquipped(ply)
-		UpdateEquippedString(ply)
-		PrintTable(ply.weaponSlots)
-	end
-	concommand.Add("efgm_debug_printequipped", function(ply, cmd, args) PrintEquipped(ply) end)
-
-	function PrintEquippedString(ply)
-		UpdateEquippedString(ply)
-		print(ply.equStr)
-	end
-	concommand.Add("efgm_debug_printequippedstring", function(ply, cmd, args) PrintEquippedString(ply) end)
-
-	-- for save editing and whatnot
-	function PrintCleanInventoryString(ply)
-		local cleanTbl = {}
-		cleanTbl = table.Copy(ply.inventory)
-
-		for k, v in ipairs(cleanTbl) do
-			v.data.owner = nil
-			v.data.timestamp = nil
-		end
-
-		local inventoryStr = util.TableToJSON(cleanTbl)
-		inventoryStr = util.Compress(inventoryStr)
-		inventoryStr = util.Base64Encode(inventoryStr, true)
-		print(inventoryStr)
-	end
-	concommand.Add("efgm_debug_printinventorystring_clean", function(ply, cmd, args) PrintCleanInventoryString(ply) end)
-
-	function PrintCleanEquippedString(ply)
-		local cleanTbl = {}
-		cleanTbl = table.Copy(ply.weaponSlots)
-
-		for i = 1, #table.GetKeys(WEAPONSLOTS) do
-			for k, v in ipairs(cleanTbl[i]) do
-				if table.IsEmpty(v) then continue end
-
-				v.data.owner = nil
-				v.data.timestamp = nil
-			end
-		end
-
-		local equippedStr = util.TableToJSON(cleanTbl)
-		equippedStr = util.Compress(equippedStr)
-		equippedStr = util.Base64Encode(equippedStr, true)
-		print(equippedStr)
-	end
-	concommand.Add("efgm_debug_printequippedstring_clean", function(ply, cmd, args) PrintCleanEquippedString(ply) end)
-end

@@ -1,50 +1,23 @@
 EFGM.CONFIG = {}
 
--- player
-EFGM.CONFIG.PLAYER = {}
-EFGM.CONFIG.PLAYER.MAXHEALTH = 100
-EFGM.CONFIG.PLAYER.HEALTHREGENTICK = 1
-EFGM.CONFIG.PLAYER.HEALTHREGENAMOUNT = 1
-EFGM.CONFIG.PLAYER.HEALTHREGENCOOLDOWN = 20
-EFGM.CONFIG.PLAYER.GRAVITY = .72
-EFGM.CONFIG.PLAYER.WALKSPEED = 135
-EFGM.CONFIG.PLAYER.RUNSPEED = 220
-EFGM.CONFIG.PLAYER.SLOWWALKSPEED = 95
-EFGM.CONFIG.PLAYER.CROUCHWALKSPEEDMULTIPLIER = 0.46
-EFGM.CONFIG.PLAYER.JUMPHEIGHT = 140
-EFGM.CONFIG.PLAYER.CLIMBSPEED = 90
-EFGM.CONFIG.PLAYER.CROUCHENTERTIME = 0.4
-EFGM.CONFIG.PLAYER.CROUCHEXITTIME = 0.46
-EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT = 30
-
--- raid
-EFGM.CONFIG.RAID = {}
-EFGM.CONFIG.RAID.MINIMUMPLAYERS = 3
-
--- squads
-EFGM.CONFIG.SQUAD = {}
-EFGM.CONFIG.SQUAD.MAXPLAYERS = 4
-
--- timers
-EFGM.CONFIG.TIMERS = {}
-EFGM.CONFIG.TIMERS.RESPAWN = 7 -- max 255s
-EFGM.CONFIG.TIMERS.HIDEOUTRESPAWN = 3 -- max 255s
-EFGM.CONFIG.TIMERS.INVITECOOLDOWN = 5
-
--- market
-EFGM.CONFIG.MARKET = {}
-EFGM.CONFIG.MARKET.SELLMULTIPLIER = 0.5
-
 EFGM.CONFIG.LEVELARRAY = {}
 EFGM.CONFIG.LEVELARRAY[1] = 350
 EFGM.CONFIG.LEVELARRAY[48] = "max"
+
 for i = 2, 47 do
 	EFGM.CONFIG.LEVELARRAY[i] = math.Round((i * 350) * (1 + (i * 0.061)), 0)
 end
 
 -- override ARC9 config
 ARC9.NoHUD = true
-ARC9.NoTPIK = true
+-- ARC9.NoTPIK = true
+
+-- debug
+DEBUG = CreateConVar("efgm_developer", "0", FCVAR_ARCHIVE + FCVAR_REPLICATED + FCVAR_NOTIFY, "Hooks the sandbox gamemode into EFGM, allowing for things like the spawn menu to be accessed. Used for development purposes", 0, 1)
+
+if DEBUG:GetBool() then
+	DeriveGamemode("sandbox")
+end
 
 -- server convars
 if SERVER then
@@ -62,22 +35,22 @@ if SERVER then
 	RunConsoleCommand("arc9_mod_dispersionspread", "1")
 	RunConsoleCommand("arc9_mod_sprinttime", "1")
 	RunConsoleCommand("arc9_mod_visualrecoil", "0.75")
-	RunConsoleCommand("arc9_eft_mult_ergo", "1")
+	-- RunConsoleCommand("arc9_eft_mult_ergo", "1")
 
 	-- damage falloff (in meters)
-	RunConsoleCommand("arc9_eft_mindmgrange", "160")
-	RunConsoleCommand("arc9_eft_mindmgrange_sg", "40")
+	-- RunConsoleCommand("arc9_eft_mindmgrange", "160")
+	-- RunConsoleCommand("arc9_eft_mindmgrange_sg", "40")
 
 	-- damage type multipliers
-	RunConsoleCommand("arc9_eft_mult_338", "0.55")
-	RunConsoleCommand("arc9_eft_mult_bigrifle", "0.65")
-	RunConsoleCommand("arc9_eft_mult_carabine", "0.4")
-	RunConsoleCommand("arc9_eft_mult_massive", "0.45")
-	RunConsoleCommand("arc9_eft_mult_melee", "1.5")
-	RunConsoleCommand("arc9_eft_mult_pistol", "0.35")
-	RunConsoleCommand("arc9_eft_mult_rifle", "0.4")
-	RunConsoleCommand("arc9_eft_mult_shotgun", "0.5")
-	RunConsoleCommand("arc9_eft_mult_explosive", "1")
+	-- RunConsoleCommand("arc9_eft_mult_338", "0.55")
+	-- RunConsoleCommand("arc9_eft_mult_bigrifle", "0.65")
+	-- RunConsoleCommand("arc9_eft_mult_carabine", "0.4")
+	-- RunConsoleCommand("arc9_eft_mult_massive", "0.45")
+	-- RunConsoleCommand("arc9_eft_mult_melee", "1.5")
+	-- RunConsoleCommand("arc9_eft_mult_pistol", "0.35")
+	-- RunConsoleCommand("arc9_eft_mult_rifle", "0.4")
+	-- RunConsoleCommand("arc9_eft_mult_shotgun", "0.5")
+	-- RunConsoleCommand("arc9_eft_mult_explosive", "1")
 
 	-- mechanics
 	RunConsoleCommand("arc9_infinite_ammo", "0")
@@ -88,11 +61,11 @@ if SERVER then
 	RunConsoleCommand("arc9_breath_slowmo", "0")
 	RunConsoleCommand("arc9_manualbolt", "0")
 	RunConsoleCommand("arc9_never_ready", "0")
-	RunConsoleCommand("arc9_eft_mult_flashbang", "0.4")
-	RunConsoleCommand("arc9_eft_taran_jam", "0")
+	-- RunConsoleCommand("arc9_eft_mult_flashbang", "0.4")
+	-- RunConsoleCommand("arc9_eft_taran_jam", "0")
 	RunConsoleCommand("arc9_mod_peek", "0")
-	RunConsoleCommand("arc9_eft_nontpik_mode", "1")
-	RunConsoleCommand("arc9_eft_singleuse_behaviour", "0")
+	-- RunConsoleCommand("arc9_eft_nontpik_mode", "1")
+	-- RunConsoleCommand("arc9_eft_singleuse_behaviour", "0")
 	RunConsoleCommand("arc9_equipment_generate_ammo", "0")
 
 	-- physics
@@ -116,25 +89,13 @@ if SERVER then
 	RunConsoleCommand("arc9_atts_max", "100")
 	RunConsoleCommand("arc9_atts_lock", "0")
 	RunConsoleCommand("arc9_atts_loseondie", "1")
-	RunConsoleCommand("arc9_free_atts", !GetConVar("efgm_derivesbox"):GetBool() and "0" or "1")
+	RunConsoleCommand("arc9_free_atts", !DEBUG:GetBool() and "0" or "1")
 
 	-- caching
 	RunConsoleCommand("arc9_precache_allsounds_onstartup", "0")
 	RunConsoleCommand("arc9_precache_attsmodels_onstartup", "0")
 	RunConsoleCommand("arc9_precache_wepmodels_onstartup", "0")
 end
-
--- variables for ARC9 multipliers and range, used for modifications that I will make directly in SWEPS
-dmgrange = GetConVar("arc9_eft_mindmgrange"):GetInt() / 1000
-dmgrange_shotgun = GetConVar("arc9_eft_mindmgrange_sg"):GetInt() / 1000
-mult_338 = GetConVar("arc9_eft_mult_338"):GetFloat()
-mult_bigrifle = GetConVar("arc9_eft_mult_bigrifle"):GetFloat()
-mult_carabine = GetConVar("arc9_eft_mult_carabine"):GetFloat()
-mult_massive = GetConVar("arc9_eft_mult_massive"):GetFloat()
-mult_melee = GetConVar("arc9_eft_mult_melee"):GetFloat()
-mult_pistol = GetConVar("arc9_eft_mult_pistol"):GetFloat()
-mult_rifle = GetConVar("arc9_eft_mult_rifle"):GetFloat()
-mult_shotgun = GetConVar("arc9_eft_mult_shotgun"):GetFloat()
 
 -- client convars
 if CLIENT then
@@ -204,9 +165,9 @@ if CLIENT then
 	RunConsoleCommand("arc9_font", "Bender")
 
 	-- visuals
-	RunConsoleCommand("cl_new_impact_effects", GetConVar("efgm_visuals_highqualimpactfx"):GetInt())
-	cvars.AddChangeCallback("efgm_visuals_highqualimpactfx", function(convar_name, value_old, value_new)
-		if value_new == "1" then
+	RunConsoleCommand("cl_new_impact_effects", GetConVar("efgm_visuals_hq_impacts"):GetInt())
+	cvars.AddChangeCallback("efgm_visuals_hq_impacts", function(name, old, new)
+		if new == "1" then
 			RunConsoleCommand("cl_new_impact_effects", "1")
 		else
 			RunConsoleCommand("cl_new_impact_effects", "0")

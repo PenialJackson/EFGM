@@ -1,20 +1,21 @@
-AddCSLuaFile("shared.lua")
-AddCSLuaFile("util.lua")
-AddCSLuaFile("enums.lua")
-AddCSLuaFile("config.lua")
-AddCSLuaFile("codex/codex_init.lua")
-AddCSLuaFile("items/items_init.lua")
-AddCSLuaFile("tasks/tasks_init.lua")
-
-include("shared.lua")
-include("util.lua")
-include("enums.lua")
-include("config.lua")
-include("codex/codex_init.lua")
-include("items/items_init.lua")
-include("tasks/tasks_init.lua")
-
 EFGM.SERVER = EFGM.SERVER or {}
+
+AddCSLuaFile("shared.lua")
+include("shared.lua")
+AddCSLuaFile("convars.lua")
+include("convars.lua")
+AddCSLuaFile("config.lua")
+include("config.lua")
+AddCSLuaFile("enums.lua")
+include("enums.lua")
+AddCSLuaFile("util.lua")
+include("util.lua")
+AddCSLuaFile("codex/codex_init.lua")
+include("codex/codex_init.lua")
+AddCSLuaFile("items/items_init.lua")
+include("items/items_init.lua")
+AddCSLuaFile("tasks/tasks_init.lua")
+include("tasks/tasks_init.lua")
 
 for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/shared/*.lua", "GAME", "nameasc")) do
 	AddCSLuaFile("shared/" .. f)
@@ -35,26 +36,24 @@ for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/vgui/*.lua", "GAME", "name
 	AddCSLuaFile("vgui/" .. f)
 end
 
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/codex/*.lua", "GAME", "nameasc")) do
-	if f == "codex_init.lua" then continue end
+local function LoadLuaRecursive(dir, prefix, blacklist)
+	local files, folders = file.Find(dir .. "*", "GAME", "nameasc")
 
-	AddCSLuaFile("codex/" .. f)
-	include("codex/" .. f)
+	for _, f in ipairs(files) do
+		if f:EndsWith(".lua") and !table.HasValue(blacklist, f) then
+			AddCSLuaFile(prefix .. f)
+			include(prefix .. f)
+		end
+	end
+
+	for _, folder in ipairs(folders) do
+		LoadLuaRecursive(dir .. folder .. "/", prefix .. folder .. "/", blacklist)
+	end
 end
 
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/items/*.lua", "GAME", "nameasc")) do
-	if f == "items_init.lua" then continue end
-
-	AddCSLuaFile("items/" .. f)
-	include("items/" .. f)
-end
-
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/tasks/*.lua", "GAME", "nameasc")) do
-	if f == "tasks_init.lua" then continue end
-
-	AddCSLuaFile("tasks/" .. f)
-	include("tasks/" .. f)
-end
+LoadLuaRecursive("gamemodes/efgm/gamemode/codex/", "codex/", {"codex_init.lua"})
+LoadLuaRecursive("gamemodes/efgm/gamemode/items/", "items/", {"items_init.lua"})
+LoadLuaRecursive("gamemodes/efgm/gamemode/tasks/", "tasks/", {"tasks_init.lua"})
 
 local math = math
 local table = table
@@ -186,21 +185,34 @@ hook.Add("Initialize", "EFGMInitialized", function()
 	RunConsoleCommand("decalfrequency", "1")
 end)
 
+local hpMaxCVar = GetConVar("sv_efgm_player_hp_max")
+local gravityCVar = GetConVar("sv_efgm_player_gravity")
+local speedWalkCVar = GetConVar("sv_efgm_player_speed_walk")
+local speedRunCVar = GetConVar("sv_efgm_player_speed_run")
+local speedSlowWalkCVar = GetConVar("sv_efgm_player_speed_slowwalk")
+local speedClimbCVar = GetConVar("sv_efgm_player_speed_climb")
+local speedCrouchCVar = GetConVar("sv_efgm_player_speed_crouch")
+local jumpHeightCVar = GetConVar("sv_efgm_player_jump_height")
+local crouchTimeEnterCVar = GetConVar("sv_efgm_player_crouch_time_enter")
+local crouchTimeExitCVar = GetConVar("sv_efgm_player_crouch_time_exit")
+local timersRespawnCVar = GetConVar("sv_efgm_timers_respawn")
+local timersHideoutRespawnCVar = GetConVar("sv_efgm_timers_respawn_hideout")
+
 function GM:PlayerSpawn(ply)
-	ply:SetRaidStatus(0, "") -- moving this in hopes that i wont 'fucking break the gamemode again goddamn it'
+	ply:SetRaidStatus(0, "")
 
-	ply:SetMaxHealth(EFGM.CONFIG.PLAYER.MAXHEALTH)
-	ply:SetGravity(EFGM.CONFIG.PLAYER.GRAVITY)
-	ply:SetWalkSpeed(EFGM.CONFIG.PLAYER.WALKSPEED)
-	ply:SetRunSpeed(EFGM.CONFIG.PLAYER.RUNSPEED)
-	ply:SetSlowWalkSpeed(EFGM.CONFIG.PLAYER.SLOWWALKSPEED)
-	ply:SetJumpPower(EFGM.CONFIG.PLAYER.JUMPHEIGHT)
-	ply:SetLadderClimbSpeed(EFGM.CONFIG.PLAYER.CLIMBSPEED)
-	ply:SetCrouchedWalkSpeed(EFGM.CONFIG.PLAYER.CROUCHWALKSPEEDMULTIPLIER)
-	ply:SetDuckSpeed(EFGM.CONFIG.PLAYER.CROUCHENTERTIME)
-	ply:SetUnDuckSpeed(EFGM.CONFIG.PLAYER.CROUCHEXITTIME)
+	ply:SetMaxHealth(hpMaxCVar:GetInt())
+	ply:SetGravity(gravityCVar:GetFloat())
+	ply:SetWalkSpeed(speedWalkCVar:GetInt())
+	ply:SetRunSpeed(speedRunCVar:GetInt())
+	ply:SetSlowWalkSpeed(speedSlowWalkCVar:GetInt())
+	ply:SetLadderClimbSpeed(speedClimbCVar:GetInt())
+	ply:SetCrouchedWalkSpeed(speedCrouchCVar:GetFloat())
+	ply:SetJumpPower(jumpHeightCVar:GetInt())
+	ply:SetDuckSpeed(crouchTimeEnterCVar:GetFloat())
+	ply:SetUnDuckSpeed(crouchTimeExitCVar:GetFloat())
 
-	local mdls = ply:IsPMC() and PLAYERMODELS[ply:GetInfoNum("efgm_faction_preference", 0) + 1] or PLAYERMODELS[4]
+	local mdls = ply:IsPMC() and PLAYERMODELS[math.random(2, 3)] or PLAYERMODELS[4]
 	ply:SetModel(table.SeqRandom(mdls))
 	ply:SetBodygroup(0, math.random(0, 4)) -- head
 	ply:SetBodygroup(1, math.random(0, 18)) -- body
@@ -209,7 +221,7 @@ function GM:PlayerSpawn(ply)
 	hook.Call("PlayerSetModel", GAMEMODE, ply)
 	ply:SetupHands()
 
-	ply:AddEFlags(EFL_NO_DAMAGE_FORCES) -- disables knockback being applied when damage is taken
+	ply:AddEFlags(EFL_NO_DAMAGE_FORCES)
 	ply:SendLua("RunConsoleCommand('r_cleardecals')")
 
 	ply:SetCrouched(false)
@@ -283,7 +295,7 @@ function GM:PlayerDeath(victim, inflictor, attacker)
 
 		net.Start("CreateDeathInformation")
 			net.WriteFloat(xpMult)
-			if !victim:IsInRaid() then net.WriteUInt(EFGM.CONFIG.TIMERS.HIDEOUTRESPAWN, 8) else net.WriteUInt(EFGM.CONFIG.TIMERS.RESPAWN, 8) end
+			if !victim:IsInRaid() then net.WriteUInt(timersHideoutRespawnCVar:GetInt(), 8) else net.WriteUInt(timersRespawnCVar:GetInt(), 8) end
 			net.WriteUInt(victim:GetNWInt("RaidTime", 0), 12)
 			net.WriteUInt(math.Round(victim:GetNWFloat("ExperienceTime", 0)), 16)
 			net.WriteUInt(victim:GetNWInt("ExperienceCombat", 0), 16)
@@ -310,7 +322,7 @@ function GM:PlayerDeath(victim, inflictor, attacker)
 
 	net.Start("CreateDeathInformation")
 		net.WriteFloat(xpMult)
-		if !victim:IsInRaid() then net.WriteUInt(EFGM.CONFIG.TIMERS.HIDEOUTRESPAWN, 8) else net.WriteUInt(EFGM.CONFIG.TIMERS.RESPAWN, 8) end
+		if !victim:IsInRaid() then net.WriteUInt(timersHideoutRespawnCVar:GetInt(), 8) else net.WriteUInt(timersRespawnCVar:GetInt(), 8) end
 		net.WriteUInt(victim:GetNWInt("RaidTime", 0), 12)
 		net.WriteUInt(math.Round(victim:GetNWFloat("ExperienceTime", 0)), 16)
 		net.WriteUInt(victim:GetNWInt("ExperienceCombat", 0), 16)
@@ -336,18 +348,18 @@ function GM:PlayerDeath(victim, inflictor, attacker)
 	ApplyPlayerExperience(victim, xpMult)
 end
 
-hook.Add("RaidTimerTick", "RaidTimeExperience", function(ply)
-	for k, v in player.Iterator() do
-		if v:IsInRaid() then
-			v:SetNWFloat("ExperienceTime", v:GetNWFloat("ExperienceTime") + 0.5)
-			v:SetNWInt("RaidTime", v:GetNWInt("RaidTime", 0) + 1)
-			v:AddToStat("Time", 1)
+hook.Add("RaidTimerTick", "RaidTimeExperience", function()
+	for _, ply in player.Iterator() do
+		if ply:IsInRaid() then
+			ply:SetNWFloat("ExperienceTime", ply:GetNWFloat("ExperienceTime") + 0.5)
+			ply:SetNWInt("RaidTime", ply:GetNWInt("RaidTime", 0) + 1)
+			ply:AddToStat("Time", 1)
 		end
 	end
 end)
 
 hook.Add("PostPlayerDeath", "PlayerRemoveRaid", function(ply)
-	local time = ply:IsInRaid() and EFGM.CONFIG.TIMERS.RESPAWN or EFGM.CONFIG.TIMERS.HIDEOUTRESPAWN
+	local time = ply:IsInRaid() and timersRespawnCVar:GetInt() or timersHideoutRespawnCVar:GetInt()
 
 	timer.Create(ply:SteamID() .. "respawnTime", time, 1, function() end)
 end)
@@ -420,20 +432,24 @@ hook.Add("PostEntityTakeDamage", "PlayerRegenSetup", function(ent, dmginfo, wasD
 	end
 end)
 
-timer.Create("HealthRegenTick", EFGM.CONFIG.PLAYER.HEALTHREGENTICK, 0, function()
+local hpRegenTickCVar = GetConVar("sv_efgm_player_hp_regen_tick")
+local hpRegenAmountCVar = GetConVar("sv_efgm_player_hp_regen_amount")
+local hpRegenCooldownCVar = GetConVar("sv_efgm_player_hp_regen_cooldown")
+
+timer.Create("HealthRegenTick", hpRegenTickCVar:GetFloat(), 0, function()
 	local ct = CurTime()
 
 	for _, ply in player.Iterator() do
 		if !ply:Alive() then continue end
 		if ply:IsInHideout() then continue end
 
-		if ct + EFGM.CONFIG.PLAYER.HEALTHREGENCOOLDOWN >= ply:GetLastTimeDamaged() then continue end
+		if ct + hpRegenCooldownCVar:GetFloat() >= ply:GetLastTimeDamaged() then continue end
 
 		local health = ply:Health()
-		if health < EFGM.CONFIG.PLAYER.MAXHEALTH then
-			local amt = EFGM.CONFIG.PLAYER.HEALTHREGENAMOUNT
+		if health < hpMaxCVar:GetInt() then
+			local amt = hpRegenAmountCVar:GetInt()
 
-			ply:SetHealth(math.min(health + amt, EFGM.CONFIG.PLAYER.MAXHEALTH))
+			ply:SetHealth(math.min(health + amt, hpMaxCVar:GetInt()))
 			ply:AddToStat("HealthHealed", amt)
 			ply:SetNWInt("RaidHealthHealed", ply:GetNWInt("RaidHealthHealed") + amt)
 		end
@@ -489,7 +505,7 @@ end)
 
 -- should be sandbox derive only
 hook.Add("PlayerGiveSWEP", "BlockPlayerSWEPs", function(ply, class, spawninfo)
-	if GetConVar("efgm_derivesbox"):GetInt() == 0 then return false end
+	if !DEBUG:GetBool() then return false end
 
 	local def = EFGM.ITEMS[class]
 	if def == nil then return true end -- if sm1 wants a camera or something

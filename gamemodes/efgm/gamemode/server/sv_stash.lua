@@ -424,38 +424,3 @@ function WipeStash(ply)
 	UpdateStashString(ply)
 	SendChunkedNet(ply, ply.stashStr, "PlayerNetworkStash")
 end
-
-if GetConVar("efgm_derivesbox"):GetInt() == 1 then
-	concommand.Add("efgm_debug_wipestash", function(ply, cmd, args)
-		WipeStash(ply)
-	end)
-
-	function PrintStash(ply)
-		UpdateStashString(ply)
-		PrintTable(ply.stash)
-	end
-	concommand.Add("efgm_debug_printstash", function(ply, cmd, args) PrintStash(ply) end)
-
-	function PrintStashString(ply)
-		UpdateStashString(ply)
-		print(ply.stashStr)
-	end
-	concommand.Add("efgm_debug_printstashstring", function(ply, cmd, args) PrintStashString(ply) end)
-
-	-- for save editing and whatnot
-	function PrintCleanStashString(ply)
-		local cleanTbl = {}
-		cleanTbl = table.Copy(ply.stash)
-
-		for k, v in ipairs(cleanTbl) do
-			v.data.owner = nil
-			v.data.timestamp = nil
-		end
-
-		local stashStr = util.TableToJSON(cleanTbl)
-		stashStr = util.Compress(stashStr)
-		stashStr = util.Base64Encode(stashStr, true)
-		print(stashStr)
-	end
-	concommand.Add("efgm_debug_printstashstring_clean", function(ply, cmd, args) PrintCleanStashString(ply) end)
-end

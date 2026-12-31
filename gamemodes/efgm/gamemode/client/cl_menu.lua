@@ -254,11 +254,14 @@ local dropItemBind = GetConVar("efgm_bind_menu_item_drop")
 local deleteItemBind = GetConVar("efgm_bind_menu_item_delete")
 
 local parallaxCVar = GetConVar("efgm_menu_parallax")
-local scalingCVar = GetConVar("efgm_menu_scalingmethod")
-local sboxCVar = GetConVar("efgm_derivesbox")
-local saveTabHideoutCVar = GetConVar("efgm_menu_savetab_hideout")
-local saveTabRaidCVar = GetConVar("efgm_menu_savetab_raid")
-local closeOnHitCVar = GetConVar("efgm_menu_closeonhit")
+local scalingCVar = GetConVar("efgm_menu_scale_method")
+local saveTabHideoutCVar = GetConVar("efgm_menu_tabs_save_raid")
+local saveTabRaidCVar = GetConVar("efgm_menu_tabs_save_raid")
+local closeOnHitCVar = GetConVar("efgm_menu_close_on_hit")
+
+local weightThresholdCVar = GetConVar("sv_efgm_player_weight_threshold")
+local squadsMaxPlayersCVar = GetConVar("sv_efgm_squads_players_max")
+local marketSellMultCVar = GetConVar("sv_efgm_market_sell_mult")
 
 -- dont let players attack/ads/jump while in the menu
 hook.Add("PlayerBindPress", "BlockBindsWhileInMenu", function(ply, bind, pressed)
@@ -2222,7 +2225,7 @@ function EFGM.MENU.ConfirmSell(item, data, key)
 
 	local maxTransactionCount = math.Clamp(data.count or 1, 1, i.stashStackSize or i.stackSize)
 	local transactionCount = maxTransactionCount
-	local transactionCost = math.floor(i.value * EFGM.CONFIG.MARKET.SELLMULTIPLIER) * transactionCount
+	local transactionCost = math.floor(i.value * marketSellMultCVar:GetFloat()) * transactionCount
 	local isConsumable = i.consumableType == "heal" or i.consumableType == "key"
 
 	if data.att then
@@ -2233,7 +2236,7 @@ function EFGM.MENU.ConfirmSell(item, data, key)
 			local att = EFGM.ITEMS[a]
 			if att == nil then continue end
 
-			transactionCost = transactionCost + math.floor(att.value * EFGM.CONFIG.MARKET.SELLMULTIPLIER)
+			transactionCost = transactionCost + math.floor(att.value * marketSellMultCVar:GetFloat())
 		end
 	end
 
@@ -2347,7 +2350,7 @@ function EFGM.MENU.ConfirmSell(item, data, key)
 			local num = math.Clamp(self:GetInt() or 1, 1, maxTransactionCount)
 
 			transactionCount = num
-			transactionCost = math.floor(i.value * EFGM.CONFIG.MARKET.SELLMULTIPLIER) * num
+			transactionCost = math.floor(i.value * marketSellMultCVar:GetFloat()) * num
 
 			if data.att then
 				local atts = GetPrefixedAttachmentListFromCode(data.att)
@@ -2357,7 +2360,7 @@ function EFGM.MENU.ConfirmSell(item, data, key)
 					local att = EFGM.ITEMS[a]
 					if att == nil then continue end
 
-					transactionCost = transactionCost + math.floor(att.value * EFGM.CONFIG.MARKET.SELLMULTIPLIER)
+					transactionCost = transactionCost + math.floor(att.value * marketSellMultCVar:GetFloat())
 				end
 			end
 
@@ -2688,7 +2691,7 @@ function EFGM.MENU.ConfirmDelete(item, key, inv, eID, eSlot)
 	local i = EFGM.ITEMS[item]
 	if i == nil then return end
 
-	if GetConVar("efgm_menu_deleteprompt"):GetInt() == 0 then
+	if GetConVar("efgm_menu_prompts_delete"):GetInt() == 0 then
 		surface.PlaySound("ui/element_select.wav")
 		DeleteFromInventory(inv, key, eID, eSlot)
 
@@ -3298,13 +3301,13 @@ function EFGM.MENU.OpenTab.Map()
 			return
 		end
 
-		if !GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if !GetConVar("efgm_menu_search_auto"):GetBool() then return end
 
 		operatorsSearchText = value
 	end
 
 	function operatorsSearchBox:OnEnter()
-		if GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if GetConVar("efgm_menu_search_auto"):GetBool() then return end
 		operatorsSearchText = self:GetValue():lower()
 	end
 
@@ -3726,8 +3729,8 @@ function EFGM.MENU.OpenTab.Map()
 	squadMemberLimit:SetPos(0, EFGM.MenuScale(30))
 	squadMemberLimit:SetSize(EFGM.MenuScale(280), EFGM.MenuScale(24))
 	squadMemberLimit:SetMin(2)
-	squadMemberLimit:SetMax(EFGM.CONFIG.SQUAD.MAXPLAYERS)
-	squadMemberLimit:SetValue(EFGM.CONFIG.SQUAD.MAXPLAYERS)
+	squadMemberLimit:SetMax(squadsMaxPlayersCVar:GetInt())
+	squadMemberLimit:SetValue(squadsMaxPlayersCVar:GetInt())
 
 	function squadMemberLimit:OnValueChanged(val)
 		createSquadPlayerLimit = math.Clamp(val, self:GetMin(), self:GetMax())
@@ -5563,11 +5566,11 @@ function EFGM.MENU.OpenTab.Inventory(container)
 			draw.SimpleTextOutlined("Your carry weight can begin to negatively affect your character if it goes unchecked.", "Purista18", EFGM.MenuScale(5), EFGM.MenuScale(25), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
 
 			draw.SimpleTextOutlined("EFFECTS", "PuristaBold24", EFGM.MenuScale(5), EFGM.MenuScale(50), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, 1, COLORS.blackColor)
-			draw.SimpleTextOutlined("MOVEMENT SPEED: -" .. math.max(0, math.min(maxLossMove, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT) * 0.818, 2))) .. "u/s", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(70), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
-			draw.SimpleTextOutlined("MOVEMENT INERTIA: +" .. math.max(0, math.min(maxLossInertia, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT) * 0.0136, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(83), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
-			draw.SimpleTextOutlined("AIM DOWN SIGHTS TIME: +" .. math.max(1, 1 + math.min(maxLossADS, math.Round((math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT) * 0.011) * 5, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(96), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
-			draw.SimpleTextOutlined("WEAPON SWAY: +" .. math.max(1, 1 + math.min(maxLossSway, math.Round((math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT) * 0.011) * 2, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(109), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
-			draw.SimpleTextOutlined("LEANING SPEED: -" .. 100 - math.min(1, 1 - math.min(maxLossLean, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - EFGM.CONFIG.PLAYER.UNDERWEIGHTLIMIT) * 0.0109, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(122), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+			draw.SimpleTextOutlined("MOVEMENT SPEED: -" .. math.max(0, math.min(maxLossMove, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - weightThresholdCVar:GetFloat()) * 0.818, 2))) .. "u/s", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(70), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+			draw.SimpleTextOutlined("MOVEMENT INERTIA: +" .. math.max(0, math.min(maxLossInertia, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - weightThresholdCVar:GetFloat()) * 0.0136, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(83), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+			draw.SimpleTextOutlined("AIM DOWN SIGHTS TIME: +" .. math.max(1, 1 + math.min(maxLossADS, math.Round((math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - weightThresholdCVar:GetFloat()) * 0.011) * 5, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(96), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+			draw.SimpleTextOutlined("WEAPON SWAY: +" .. math.max(1, 1 + math.min(maxLossSway, math.Round((math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - weightThresholdCVar:GetFloat()) * 0.011) * 2, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(109), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+			draw.SimpleTextOutlined("LEANING SPEED: -" .. 100 - math.min(1, 1 - math.min(maxLossLean, math.Round(math.max(0, EFGM.MENU.Player:GetNWFloat("InventoryWeight", 0.000) - weightThresholdCVar:GetFloat()) * 0.0109, 2))) * 100 .. "%", "PuristaBold16", EFGM.MenuScale(5), EFGM.MenuScale(122), COLORS.whiteColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
 
 			surface.SetDrawColor(COLORS.transparentWhiteColor)
 			surface.DrawRect(EFGM.MenuScale(5), EFGM.MenuScale(150), EFGM.MenuScale(550), EFGM.MenuScale(1))
@@ -6807,14 +6810,14 @@ function EFGM.MENU.OpenTab.Inventory(container)
 			return
 		end
 
-		if !GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if !GetConVar("efgm_menu_search_auto"):GetBool() then return end
 
 		stashItemSearchText = value
 		EFGM.MENU:ReloadStash()
 	end
 
 	function stashSearchBox:OnEnter()
-		if GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if GetConVar("efgm_menu_search_auto"):GetBool() then return end
 		stashItemSearchText = self:GetValue():lower()
 		EFGM.MENU:ReloadStash()
 	end
@@ -7866,14 +7869,14 @@ function EFGM.MENU.OpenTab.Market()
 			return
 		end
 
-		if !GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if !GetConVar("efgm_menu_search_auto"):GetBool() then return end
 
 		marketStashItemSearchText = value
 		EFGM.MENU:ReloadMarketStash()
 	end
 
 	function marketStashSearchBox:OnEnter()
-		if GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if GetConVar("efgm_menu_search_auto"):GetBool() then return end
 		marketStashItemSearchText = self:GetValue():lower()
 		EFGM.MENU:ReloadMarketStash()
 	end
@@ -8123,10 +8126,10 @@ function EFGM.MENU.OpenTab.Market()
 
 			local value, rawValue
 			if !isConsumable then
-				value = math.floor(baseValue * EFGM.CONFIG.MARKET.SELLMULTIPLIER) * count
+				value = math.floor(baseValue * marketSellMultCVar:GetFloat()) * count
 				rawValue = baseValue * count
 			else
-				value = math.floor((baseValue * EFGM.CONFIG.MARKET.SELLMULTIPLIER) * ((v.data.durability or def.consumableValue) / def.consumableValue)) * count
+				value = math.floor((baseValue * marketSellMultCVar:GetFloat()) * ((v.data.durability or def.consumableValue) / def.consumableValue)) * count
 				rawValue = math.floor(baseValue * ((v.data.durability or def.consumableValue) / def.consumableValue)) * count
 			end
 
@@ -8150,7 +8153,7 @@ function EFGM.MENU.OpenTab.Market()
 					local att = EFGM.ITEMS[a]
 					if att == nil then continue end
 
-					marketPlyStashItems[k].value = marketPlyStashItems[k].value + math.floor(att.value * EFGM.CONFIG.MARKET.SELLMULTIPLIER)
+					marketPlyStashItems[k].value = marketPlyStashItems[k].value + math.floor(att.value * marketSellMultCVar:GetFloat())
 					marketPlyStashItems[k].weight = marketPlyStashItems[k].weight + (att.weight or 0.1)
 					marketPlyStashItems[k].atts = marketPlyStashItems[k].atts + 1
 					EFGM.MENU.StashValue = EFGM.MENU.StashValue + att.value
@@ -8790,19 +8793,19 @@ function EFGM.MENU.OpenTab.Market()
 
 	MarketCat[1] = {
 		name = "★ Favorite Items",
-		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Incendiary Grenade", "Flare", "Special", "Ammunition", "Auxiliary", "Barrel", "Charging Handle", "Chassis", "Foregrip", "Gas Block", "Handguard", "Magazine", "Mount", "Muzzle", "Optic", "Pistol Grip", "Receiver", "Sight", "Stock", "Tactical", "Medical", "Belmont Key", "Concrete Key", "Factory Key", "Barter", "Building", "Electronic", "Energy", "Flammable", "Household", "Information", "Medicine", "Other", "Tool", "Valuable"},
+		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Flare", "Special", "Ammunition", "Auxiliary", "Barrel", "Charging Handle", "Chassis", "Foregrip", "Gas Block", "Handguard", "Magazine", "Mount", "Muzzle", "Optic", "Pistol Grip", "Receiver", "Sight", "Stock", "Tactical", "Medical", "Belmont Key", "Concrete Key", "Factory Key", "Barter", "Building", "Electronic", "Energy", "Flammable", "Household", "Information", "Medicine", "Other", "Tool", "Valuable"},
 		children = {}
 	}
 
 	MarketCat[2] = {
 		name = "All Items",
-		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Incendiary Grenade", "Flare", "Special", "Ammunition", "Auxiliary", "Barrel", "Charging Handle", "Chassis", "Foregrip", "Gas Block", "Handguard", "Magazine", "Mount", "Muzzle", "Optic", "Pistol Grip", "Receiver", "Sight", "Stock", "Tactical", "Medical", "Belmont Key", "Concrete Key", "Factory Key", "Barter", "Building", "Electronic", "Energy", "Flammable", "Household", "Information", "Medicine", "Other", "Tool", "Valuable"},
+		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Flare", "Special", "Ammunition", "Auxiliary", "Barrel", "Charging Handle", "Chassis", "Foregrip", "Gas Block", "Handguard", "Magazine", "Mount", "Muzzle", "Optic", "Pistol Grip", "Receiver", "Sight", "Stock", "Tactical", "Medical", "Belmont Key", "Concrete Key", "Factory Key", "Barter", "Building", "Electronic", "Energy", "Flammable", "Household", "Information", "Medicine", "Other", "Tool", "Valuable"},
 		children = {}
 	}
 
 	MarketCat[3] = {
 		name = "Weapons",
-		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Incendiary Grenade", "Flare", "Special"},
+		items = {"Assault Carbine", "Assault Rifle", "Light Machine Gun", "Pistol", "Shotgun", "Sniper Rifle", "Marksman Rifle", "Submachine Gun", "Launcher", "Melee", "Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Flare", "Special"},
 		children = {
 			[1] = {
 				name = "Assault Rifles",
@@ -8838,7 +8841,7 @@ function EFGM.MENU.OpenTab.Market()
 			},
 			[9] = {
 				name = "Grenades",
-				items = {"Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Incendiary Grenade", "Flare"}
+				items = {"Frag Grenade", "Smoke Grenade", "Flashbang", "Impact Grenade", "Flare"}
 			},
 			[10] = {
 				name = "Launchers",
@@ -9422,14 +9425,14 @@ function EFGM.MENU.OpenTab.Market()
 			return
 		end
 
-		if !GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if !GetConVar("efgm_menu_search_auto"):GetBool() then return end
 
 		marketSearchText = value
 		UpdateMarketList()
 	end
 
 	function marketSearchBox:OnEnter()
-		if GetConVar("efgm_menu_search_automatic"):GetBool() then return end
+		if GetConVar("efgm_menu_search_auto"):GetBool() then return end
 		marketSearchText = self:GetValue():lower()
 		UpdateMarketList()
 	end
@@ -10221,7 +10224,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local toggleCrouch = vgui.Create("DCheckBox", toggleCrouchPanel)
 	toggleCrouch:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	toggleCrouch:SetConVar("efgm_controls_toggleduck")
+	toggleCrouch:SetConVar("efgm_controls_toggle_duck")
 	toggleCrouch:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local toggleADSPanel = vgui.Create("DPanel", gameplay)
@@ -10247,7 +10250,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local toggleLean = vgui.Create("DCheckBox", toggleLeanPanel)
 	toggleLean:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	toggleLean:SetConVar("efgm_controls_togglelean")
+	toggleLean:SetConVar("efgm_controls_toggle_lean")
 	toggleLean:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local musicPanel = vgui.Create("DPanel", gameplay)
@@ -10274,7 +10277,7 @@ function EFGM.MENU.OpenTab.Settings()
 	local musicVolume = vgui.Create("DNumSlider", musicVolumePanel)
 	musicVolume:SetPos(EFGM.MenuScale(35), EFGM.MenuScale(30))
 	musicVolume:SetSize(EFGM.MenuScale(200), EFGM.MenuScale(15))
-	musicVolume:SetConVar("efgm_musicvolume")
+	musicVolume:SetConVar("efgm_music_volume")
 	musicVolume:SetMin(0)
 	musicVolume:SetMax(2)
 	musicVolume:SetDecimals(2)
@@ -10289,7 +10292,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local infilNearEnd = vgui.Create("DCheckBox", infilNearEndPanel)
 	infilNearEnd:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	infilNearEnd:SetConVar("efgm_infil_nearend_block")
+	infilNearEnd:SetConVar("efgm_infil_near_end_block")
 	infilNearEnd:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local infilNearEndThresholdPanel = vgui.Create("DPanel", gameplay)
@@ -10303,7 +10306,7 @@ function EFGM.MENU.OpenTab.Settings()
 	local infilNearEndThreshold = vgui.Create("DNumSlider", infilNearEndThresholdPanel)
 	infilNearEndThreshold:SetPos(EFGM.MenuScale(35), EFGM.MenuScale(30))
 	infilNearEndThreshold:SetSize(EFGM.MenuScale(200), EFGM.MenuScale(15))
-	infilNearEndThreshold:SetConVar("efgm_infil_nearend_limit")
+	infilNearEndThreshold:SetConVar("efgm_infil_near_end_block_limit")
 	infilNearEndThreshold:SetMin(30)
 	infilNearEndThreshold:SetMax(180)
 	infilNearEndThreshold:SetDecimals(0)
@@ -10403,10 +10406,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local showRaidInfo = vgui.Create("DBinder", showRaidInfoPanel)
 	showRaidInfo:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	showRaidInfo:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	showRaidInfo:SetSelectedNumber(GetConVar("efgm_bind_raidinfo"):GetInt())
+	showRaidInfo:SetSelectedNumber(GetConVar("efgm_bind_extracts"):GetInt())
 
 	function showRaidInfo:OnChange()
-		RunConsoleCommand("efgm_bind_raidinfo", showRaidInfo:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_extracts", showRaidInfo:GetSelectedNumber())
 	end
 
 	local leanLeftPanel = vgui.Create("DPanel", controls)
@@ -10420,10 +10423,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local leanLeft = vgui.Create("DBinder", leanLeftPanel)
 	leanLeft:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	leanLeft:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	leanLeft:SetSelectedNumber(GetConVar("efgm_bind_leanleft"):GetInt())
+	leanLeft:SetSelectedNumber(GetConVar("efgm_bind_lean_left"):GetInt())
 
 	function leanLeft:OnChange()
-		RunConsoleCommand("efgm_bind_leanleft", leanLeft:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_lean_left", leanLeft:GetSelectedNumber())
 	end
 
 	local leanRightPanel = vgui.Create("DPanel", controls)
@@ -10437,10 +10440,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local leanRight = vgui.Create("DBinder", leanRightPanel)
 	leanRight:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	leanRight:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	leanRight:SetSelectedNumber(GetConVar("efgm_bind_leanright"):GetInt())
+	leanRight:SetSelectedNumber(GetConVar("efgm_bind_lean_right"):GetInt())
 
 	function leanRight:OnChange()
-		RunConsoleCommand("efgm_bind_leanright", leanRight:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_lean_right", leanRight:GetSelectedNumber())
 	end
 
 	local freeLookPanel = vgui.Create("DPanel", controls)
@@ -10454,10 +10457,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local freeLook = vgui.Create("DBinder", freeLookPanel)
 	freeLook:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	freeLook:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	freeLook:SetSelectedNumber(GetConVar("efgm_bind_freelook"):GetInt())
+	freeLook:SetSelectedNumber(GetConVar("efgm_bind_free_look"):GetInt())
 
 	function freeLook:OnChange()
-		RunConsoleCommand("efgm_bind_freelook", freeLook:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_free_look", freeLook:GetSelectedNumber())
 	end
 
 	local toggleFireModePanel = vgui.Create("DPanel", controls)
@@ -10471,10 +10474,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local toggleFireMode = vgui.Create("DBinder", toggleFireModePanel)
 	toggleFireMode:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	toggleFireMode:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	toggleFireMode:SetSelectedNumber(GetConVar("efgm_bind_changefiremode"):GetInt())
+	toggleFireMode:SetSelectedNumber(GetConVar("efgm_bind_firemode"):GetInt())
 
 	function toggleFireMode:OnChange()
-		RunConsoleCommand("efgm_bind_changefiremode", toggleFireMode:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_firemode", toggleFireMode:GetSelectedNumber())
 	end
 
 	local changeSightPanel = vgui.Create("DPanel", controls)
@@ -10482,16 +10485,16 @@ function EFGM.MENU.OpenTab.Settings()
 	changeSightPanel:SetSize(0, EFGM.MenuScale(55))
 
 	function changeSightPanel:Paint(w, h)
-		draw.SimpleTextOutlined("Change Sight Zoom/Reticle", "Purista18", w / 2, EFGM.MenuScale(5), COLORS.whiteColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+		draw.SimpleTextOutlined("Switch Sight Zoom/Reticle", "Purista18", w / 2, EFGM.MenuScale(5), COLORS.whiteColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
 	end
 
 	local changeSight = vgui.Create("DBinder", changeSightPanel)
 	changeSight:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	changeSight:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	changeSight:SetSelectedNumber(GetConVar("efgm_bind_changesight"):GetInt())
+	changeSight:SetSelectedNumber(GetConVar("efgm_bind_switch_sight"):GetInt())
 
 	function changeSight:OnChange()
-		RunConsoleCommand("efgm_bind_changesight", changeSight:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_switch_sight", changeSight:GetSelectedNumber())
 	end
 
 	local toggleUBGLPanel = vgui.Create("DPanel", controls)
@@ -10505,10 +10508,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local toggleUBGL = vgui.Create("DBinder", toggleUBGLPanel)
 	toggleUBGL:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	toggleUBGL:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	toggleUBGL:SetSelectedNumber(GetConVar("efgm_bind_toggleubgl"):GetInt())
+	toggleUBGL:SetSelectedNumber(GetConVar("efgm_bind_ubgl"):GetInt())
 
 	function toggleUBGL:OnChange()
-		RunConsoleCommand("efgm_bind_toggleubgl", toggleUBGL:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_ubgl", toggleUBGL:GetSelectedNumber())
 	end
 
 	local inspectWeaponPanel = vgui.Create("DPanel", controls)
@@ -10522,10 +10525,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local inspectWeapon = vgui.Create("DBinder", inspectWeaponPanel)
 	inspectWeapon:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	inspectWeapon:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	inspectWeapon:SetSelectedNumber(GetConVar("efgm_bind_inspectweapon"):GetInt())
+	inspectWeapon:SetSelectedNumber(GetConVar("efgm_bind_inspect"):GetInt())
 
 	function inspectWeapon:OnChange()
-		RunConsoleCommand("efgm_bind_inspectweapon", inspectWeapon:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_inspect", inspectWeapon:GetSelectedNumber())
 	end
 
 	local teamInvitePanel = vgui.Create("DPanel", controls)
@@ -10539,10 +10542,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local teamInvite = vgui.Create("DBinder", teamInvitePanel)
 	teamInvite:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	teamInvite:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	teamInvite:SetSelectedNumber(GetConVar("efgm_bind_teaminvite"):GetInt())
+	teamInvite:SetSelectedNumber(GetConVar("efgm_bind_invite_team"):GetInt())
 
 	function teamInvite:OnChange()
-		RunConsoleCommand("efgm_bind_teaminvite", teamInvite:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_invite_team", teamInvite:GetSelectedNumber())
 	end
 
 	local duelInvitePanel = vgui.Create("DPanel", controls)
@@ -10556,10 +10559,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local duelInvite = vgui.Create("DBinder", duelInvitePanel)
 	duelInvite:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	duelInvite:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	duelInvite:SetSelectedNumber(GetConVar("efgm_bind_duelinvite"):GetInt())
+	duelInvite:SetSelectedNumber(GetConVar("efgm_bind_invite_duel"):GetInt())
 
 	function duelInvite:OnChange()
-		RunConsoleCommand("efgm_bind_duelinvite", duelInvite:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_invite_duel", duelInvite:GetSelectedNumber())
 	end
 
 	local acceptInvitePanel = vgui.Create("DPanel", controls)
@@ -10573,10 +10576,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local acceptInvite = vgui.Create("DBinder", acceptInvitePanel)
 	acceptInvite:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	acceptInvite:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	acceptInvite:SetSelectedNumber(GetConVar("efgm_bind_invites_accept"):GetInt())
+	acceptInvite:SetSelectedNumber(GetConVar("efgm_bind_invite_accept"):GetInt())
 
 	function acceptInvite:OnChange()
-		RunConsoleCommand("efgm_bind_invites_accept", acceptInvite:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_invite_accept", acceptInvite:GetSelectedNumber())
 	end
 
 	local declineInvitePanel = vgui.Create("DPanel", controls)
@@ -10590,10 +10593,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local declineInvite = vgui.Create("DBinder", declineInvitePanel)
 	declineInvite:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	declineInvite:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	declineInvite:SetSelectedNumber(GetConVar("efgm_bind_invites_decline"):GetInt())
+	declineInvite:SetSelectedNumber(GetConVar("efgm_bind_invite_decline"):GetInt())
 
 	function declineInvite:OnChange()
-		RunConsoleCommand("efgm_bind_invites_decline", declineInvite:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_invite_decline", declineInvite:GetSelectedNumber())
 	end
 
 	local primaryWeaponPanel = vgui.Create("DPanel", controls)
@@ -10607,10 +10610,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local primaryWeapon = vgui.Create("DBinder", primaryWeaponPanel)
 	primaryWeapon:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	primaryWeapon:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	primaryWeapon:SetSelectedNumber(GetConVar("efgm_bind_equip_primary1"):GetInt())
+	primaryWeapon:SetSelectedNumber(GetConVar("efgm_bind_equip_primary"):GetInt())
 
 	function primaryWeapon:OnChange()
-		RunConsoleCommand("efgm_bind_equip_primary1", primaryWeapon:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_equip_primary", primaryWeapon:GetSelectedNumber())
 	end
 
 	local primaryWeaponTwoPanel = vgui.Create("DPanel", controls)
@@ -10624,10 +10627,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local primaryWeaponTwo = vgui.Create("DBinder", primaryWeaponTwoPanel)
 	primaryWeaponTwo:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	primaryWeaponTwo:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	primaryWeaponTwo:SetSelectedNumber(GetConVar("efgm_bind_equip_primary2"):GetInt())
+	primaryWeaponTwo:SetSelectedNumber(GetConVar("efgm_bind_equip_secondary"):GetInt())
 
 	function primaryWeaponTwo:OnChange()
-		RunConsoleCommand("efgm_bind_equip_primary2", primaryWeaponTwo:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_equip_secondary", primaryWeaponTwo:GetSelectedNumber())
 	end
 
 	local secondaryWeaponPanel = vgui.Create("DPanel", controls)
@@ -10635,16 +10638,16 @@ function EFGM.MENU.OpenTab.Settings()
 	secondaryWeaponPanel:SetSize(0, EFGM.MenuScale(55))
 
 	function secondaryWeaponPanel:Paint(w, h)
-		draw.SimpleTextOutlined("Holster Weapon", "Purista18", w / 2, EFGM.MenuScale(5), COLORS.whiteColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
+		draw.SimpleTextOutlined("Holstered Weapon", "Purista18", w / 2, EFGM.MenuScale(5), COLORS.whiteColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
 	end
 
 	local secondaryWeapon = vgui.Create("DBinder", secondaryWeaponPanel)
 	secondaryWeapon:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	secondaryWeapon:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	secondaryWeapon:SetSelectedNumber(GetConVar("efgm_bind_equip_secondary"):GetInt())
+	secondaryWeapon:SetSelectedNumber(GetConVar("efgm_bind_equip_holster"):GetInt())
 
 	function secondaryWeapon:OnChange()
-		RunConsoleCommand("efgm_bind_equip_secondary", secondaryWeapon:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_equip_holster", secondaryWeapon:GetSelectedNumber())
 	end
 
 	local meleeWeaponPanel = vgui.Create("DPanel", controls)
@@ -10675,10 +10678,10 @@ function EFGM.MENU.OpenTab.Settings()
 	local utilityThrowable = vgui.Create("DBinder", utilityThrowablePanel)
 	utilityThrowable:SetPos(EFGM.MenuScale(110), EFGM.MenuScale(30))
 	utilityThrowable:SetSize(EFGM.MenuScale(100), EFGM.MenuScale(20))
-	utilityThrowable:SetSelectedNumber(GetConVar("efgm_bind_equip_utility"):GetInt())
+	utilityThrowable:SetSelectedNumber(GetConVar("efgm_bind_equip_throwable"):GetInt())
 
 	function utilityThrowable:OnChange()
-		RunConsoleCommand("efgm_bind_equip_utility", utilityThrowable:GetSelectedNumber())
+		RunConsoleCommand("efgm_bind_equip_throwable", utilityThrowable:GetSelectedNumber())
 	end
 
 	local consumableItemBindPanel = vgui.Create("DPanel", controls)
@@ -10964,7 +10967,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local hudEnable = vgui.Create("DCheckBox", hudEnablePanel)
 	hudEnable:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	hudEnable:SetConVar("efgm_hud_enable")
+	hudEnable:SetConVar("efgm_hud")
 	hudEnable:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local hudScalePanel = vgui.Create("DPanel", interface)
@@ -11009,7 +11012,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local menuAutoClose = vgui.Create("DCheckBox", menuAutoClosePanel)
 	menuAutoClose:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	menuAutoClose:SetConVar("efgm_menu_closeonhit")
+	menuAutoClose:SetConVar("efgm_menu_close_on_hit")
 	menuAutoClose:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local menuParallaxPanel = vgui.Create("DPanel", interface)
@@ -11037,9 +11040,9 @@ function EFGM.MENU.OpenTab.Settings()
 	menuScalingMethod:SetPos(EFGM.MenuScale(100), EFGM.MenuScale(30))
 	menuScalingMethod:SetSize(EFGM.MenuScale(120), EFGM.MenuScale(20))
 
-	if GetConVar("efgm_menu_scalingmethod"):GetInt() == 0 then
+	if GetConVar("efgm_menu_scale_method"):GetInt() == 0 then
 		menuScalingMethod:SetValue("Dock")
-	elseif GetConVar("efgm_menu_scalingmethod"):GetInt() == 1 then
+	elseif GetConVar("efgm_menu_scale_method"):GetInt() == 1 then
 		menuScalingMethod:SetValue("Center")
 	end
 
@@ -11048,7 +11051,7 @@ function EFGM.MENU.OpenTab.Settings()
 	menuScalingMethod:SetSortItems(false)
 
 	function menuScalingMethod:OnSelect(value)
-		RunConsoleCommand("efgm_menu_scalingmethod", value - 1)
+		RunConsoleCommand("efgm_menu_scale_method", value - 1)
 	end
 
 	local menuSaveTabHideoutPanel = vgui.Create("DPanel", interface)
@@ -11061,7 +11064,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local menuSaveTabHideout = vgui.Create("DCheckBox", menuSaveTabHideoutPanel)
 	menuSaveTabHideout:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	menuSaveTabHideout:SetConVar("efgm_menu_savetab_hideout")
+	menuSaveTabHideout:SetConVar("efgm_menu_tabs_save_hideout")
 	menuSaveTabHideout:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local menuSaveTabRaidPanel = vgui.Create("DPanel", interface)
@@ -11074,7 +11077,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local menuSaveTabRaid = vgui.Create("DCheckBox", menuSaveTabRaidPanel)
 	menuSaveTabRaid:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	menuSaveTabRaid:SetConVar("efgm_menu_savetab_raid")
+	menuSaveTabRaid:SetConVar("efgm_menu_tabs_save_raid")
 	menuSaveTabRaid:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local menuDeletePromptPanel = vgui.Create("DPanel", interface)
@@ -11087,7 +11090,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local menuDeletePrompt = vgui.Create("DCheckBox", menuDeletePromptPanel)
 	menuDeletePrompt:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	menuDeletePrompt:SetConVar("efgm_menu_deleteprompt")
+	menuDeletePrompt:SetConVar("efgm_menu_prompts_delete")
 	menuDeletePrompt:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local menuSearchModePanel = vgui.Create("DPanel", interface)
@@ -11100,7 +11103,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local menuSearchMode = vgui.Create("DCheckBox", menuSearchModePanel)
 	menuSearchMode:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	menuSearchMode:SetConVar("efgm_menu_search_automatic")
+	menuSearchMode:SetConVar("efgm_menu_search_auto")
 	menuSearchMode:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	-- visuals
@@ -11114,7 +11117,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local adsFOV = vgui.Create("DCheckBox", adsFOVPanel)
 	adsFOV:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	adsFOV:SetConVar("efgm_visuals_adsfov")
+	adsFOV:SetConVar("efgm_visuals_ads_fov")
 	adsFOV:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local vmFOVPanel = vgui.Create("DPanel", visuals)
@@ -11143,7 +11146,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local lensFlare = vgui.Create("DCheckBox", lensFlarePanel)
 	lensFlare:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	lensFlare:SetConVar("efgm_visuals_lensflare")
+	lensFlare:SetConVar("efgm_visuals_lens_flare")
 	lensFlare:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local vmLightingPanel = vgui.Create("DPanel", visuals)
@@ -11169,7 +11172,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local impactFX = vgui.Create("DCheckBox", impactFXPanel)
 	impactFX:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	impactFX:SetConVar("efgm_visuals_highqualimpactfx")
+	impactFX:SetConVar("efgm_visuals_hq_impacts")
 	impactFX:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local flashlightFXPanel = vgui.Create("DPanel", visuals)
@@ -11182,7 +11185,7 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local flashlightFX = vgui.Create("DCheckBox", flashlightFXPanel)
 	flashlightFX:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	flashlightFX:SetConVar("efgm_visuals_highqualflashlight")
+	flashlightFX:SetConVar("efgm_visuals_hq_flashlight")
 	flashlightFX:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	local ejectedShellLifePanel = vgui.Create("DPanel", visuals)
@@ -11227,39 +11230,10 @@ function EFGM.MENU.OpenTab.Settings()
 
 	local interactableGlow = vgui.Create("DCheckBox", interactableGlowPanel)
 	interactableGlow:SetPos(EFGM.MenuScale(152), EFGM.MenuScale(30))
-	interactableGlow:SetConVar("efgm_visuals_interactableglow")
+	interactableGlow:SetConVar("efgm_visuals_glow_interactables")
 	interactableGlow:SetSize(EFGM.MenuScale(15), EFGM.MenuScale(15))
 
 	-- account
-	local factionPreferencePanel = vgui.Create("DPanel", account)
-	factionPreferencePanel:Dock(TOP)
-	factionPreferencePanel:SetSize(0, EFGM.MenuScale(55))
-
-	function factionPreferencePanel:Paint(w, h)
-		draw.SimpleTextOutlined("Faction Preference", "Purista18", w / 2, EFGM.MenuScale(5), COLORS.whiteColor, TEXT_ALIGN_CENTER, TEXT_ALIGN_TOP, EFGM.MenuScaleRounded(1), COLORS.blackColor)
-	end
-
-	local factionPreference = vgui.Create("DComboBox", factionPreferencePanel)
-	factionPreference:SetPos(EFGM.MenuScale(100), EFGM.MenuScale(30))
-	factionPreference:SetSize(EFGM.MenuScale(120), EFGM.MenuScale(20))
-
-	if GetConVar("efgm_faction_preference"):GetInt() == 0 then
-		factionPreference:SetValue("None")
-	elseif GetConVar("efgm_faction_preference"):GetInt() == 1 then
-		factionPreference:SetValue("USEC")
-	elseif GetConVar("efgm_faction_preference"):GetInt() == 2  then
-		factionPreference:SetValue("BEAR")
-	end
-
-	factionPreference:AddChoice("None")
-	factionPreference:AddChoice("USEC")
-	factionPreference:AddChoice("BEAR")
-	factionPreference:SetSortItems(false)
-
-	function factionPreference:OnSelect(value)
-		RunConsoleCommand("efgm_faction_preference", value - 1)
-	end
-
 	local invitePrivacyPanel = vgui.Create("DPanel", account)
 	invitePrivacyPanel:Dock(TOP)
 	invitePrivacyPanel:SetSize(0, EFGM.MenuScale(55))

@@ -1,45 +1,15 @@
+EFGM.CLIENT = EFGM.CLIENT or {}
+
 include("shared.lua")
-include("util.lua")
-include("enums.lua")
+include("convars.lua")
 include("config.lua")
+include("enums.lua")
+include("util.lua")
 include("codex/codex_init.lua")
 include("items/items_init.lua")
 include("tasks/tasks_init.lua")
 
-EFGM.CLIENT = EFGM.CLIENT or {}
-
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/shared/*.lua", "GAME", "nameasc")) do
-	include("shared/" .. f)
-end
-
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/codex/*.lua", "GAME", "nameasc")) do
-	if f == "codex_init.lua" then continue end
-
-	include("codex/" .. f)
-end
-
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/items/*.lua", "GAME", "nameasc")) do
-	if f == "items_init.lua" then continue end
-
-	include("items/" .. f)
-end
-
-for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/tasks/*.lua", "GAME", "nameasc")) do
-	if f == "tasks_init.lua" then continue end
-
-	include("tasks/" .. f)
-end
-
-local ogLocalPlayer = LocalPlayer
-local lcply = ogLocalPlayer()
-
-function LocalPlayer()
-	return lcply or NULL
-end
-
-hook.Add("InitPostEntity", "LPCache", function()
-	lcply = ogLocalPlayer()
-end)
+local math = math
 
 local cScrW = ScrW()
 local cScrH = ScrH()
@@ -51,8 +21,6 @@ end
 function ScrH()
 	return cScrH
 end
-
-local math = math
 
 -- screen scale function, makes my life (penial) easier because i will most definently be doing most if not all of the user interface
 -- all interfaces and fonts are (for the most part) created on a 2560x1440 monitor
@@ -84,11 +52,9 @@ EFGM.MenuScaleRounded = function(size)
 	return size > 0 and math.max(1, math.floor(scaled)) or math.min(-1, math.floor(scaled))
 end
 
-hook.Add("OnScreenSizeChanged", "ClearScalingCache", function(_, _, newW, newH)
-	cScrW = newW
-	cScrH = newH
-	EFGM.HUD.Padding = paddingCVar:GetInt() * (4 * (newW / 1920.0))
-end)
+for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/shared/*.lua", "GAME", "nameasc")) do
+	include("shared/" .. f)
+end
 
 for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/client/*.lua", "GAME", "nameasc")) do
 	include("client/" .. f)
@@ -98,10 +64,45 @@ for _, f in ipairs(file.Find("gamemodes/efgm/gamemode/vgui/*.lua", "GAME", "name
 	include("vgui/" .. f)
 end
 
-if GetConVar("efgm_derivesbox"):GetInt() == 0 then
+local function LoadLuaRecursive(dir, prefix, blacklist)
+	local files, folders = file.Find(dir .. "*", "GAME", "nameasc")
+
+	for _, f in ipairs(files) do
+		if f:EndsWith(".lua") and !table.HasValue(blacklist, f) then
+			include(prefix .. f)
+		end
+	end
+
+	for _, folder in ipairs(folders) do
+		LoadLuaRecursive(dir .. folder .. "/", prefix .. folder .. "/", blacklist)
+	end
+end
+
+LoadLuaRecursive("gamemodes/efgm/gamemode/codex/", "codex/", {"codex_init.lua"})
+LoadLuaRecursive("gamemodes/efgm/gamemode/items/", "items/", {"items_init.lua"})
+LoadLuaRecursive("gamemodes/efgm/gamemode/tasks/", "tasks/", {"tasks_init.lua"})
+
+local ogLocalPlayer = LocalPlayer
+local lcply = ogLocalPlayer()
+
+function LocalPlayer()
+	return lcply or NULL
+end
+
+hook.Add("InitPostEntity", "LPCache", function()
+	lcply = ogLocalPlayer()
+end)
+
+if !DEBUG:GetBool() then
 	function ARC9_OpenSettings(page) return end
 	concommand.Remove("arc9_settings_open")
 end
+
+hook.Add("OnScreenSizeChanged", "ClearScalingCache", function(_, _, newW, newH)
+	cScrW = newW
+	cScrH = newH
+	EFGM.HUD.Padding = paddingCVar:GetInt() * (4 * (newW / 1920.0))
+end)
 
 -- override ear animation
 function GM:GrabEarAnimation()
