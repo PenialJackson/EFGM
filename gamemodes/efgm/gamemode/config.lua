@@ -35,22 +35,6 @@ if SERVER then
 	RunConsoleCommand("arc9_mod_dispersionspread", "1")
 	RunConsoleCommand("arc9_mod_sprinttime", "1")
 	RunConsoleCommand("arc9_mod_visualrecoil", "0.75")
-	-- RunConsoleCommand("arc9_eft_mult_ergo", "1")
-
-	-- damage falloff (in meters)
-	-- RunConsoleCommand("arc9_eft_mindmgrange", "160")
-	-- RunConsoleCommand("arc9_eft_mindmgrange_sg", "40")
-
-	-- damage type multipliers
-	-- RunConsoleCommand("arc9_eft_mult_338", "0.55")
-	-- RunConsoleCommand("arc9_eft_mult_bigrifle", "0.65")
-	-- RunConsoleCommand("arc9_eft_mult_carabine", "0.4")
-	-- RunConsoleCommand("arc9_eft_mult_massive", "0.45")
-	-- RunConsoleCommand("arc9_eft_mult_melee", "1.5")
-	-- RunConsoleCommand("arc9_eft_mult_pistol", "0.35")
-	-- RunConsoleCommand("arc9_eft_mult_rifle", "0.4")
-	-- RunConsoleCommand("arc9_eft_mult_shotgun", "0.5")
-	-- RunConsoleCommand("arc9_eft_mult_explosive", "1")
 
 	-- mechanics
 	RunConsoleCommand("arc9_infinite_ammo", "0")
@@ -61,11 +45,7 @@ if SERVER then
 	RunConsoleCommand("arc9_breath_slowmo", "0")
 	RunConsoleCommand("arc9_manualbolt", "0")
 	RunConsoleCommand("arc9_never_ready", "0")
-	-- RunConsoleCommand("arc9_eft_mult_flashbang", "0.4")
-	-- RunConsoleCommand("arc9_eft_taran_jam", "0")
 	RunConsoleCommand("arc9_mod_peek", "0")
-	-- RunConsoleCommand("arc9_eft_nontpik_mode", "1")
-	-- RunConsoleCommand("arc9_eft_singleuse_behaviour", "0")
 	RunConsoleCommand("arc9_equipment_generate_ammo", "0")
 
 	-- physics
@@ -147,7 +127,8 @@ if CLIENT then
 	RunConsoleCommand("arc9_fx_reloadblur", "0")
 	RunConsoleCommand("arc9_fx_animblur", "0")
 	RunConsoleCommand("arc9_fx_rtblur", "0")
-	RunConsoleCommand("arc9_fx_adsblur", "0")
+	-- RunConsoleCommand("arc9_fx_adsblur", "0")
+	RunConsoleCommand("arc9_fx_adsblur_new", "0")
 	RunConsoleCommand("arc9_fx_rtvm", "1")
 	RunConsoleCommand("arc9_eject_fx", "0")
 	RunConsoleCommand("arc9_eject_time", "0")
